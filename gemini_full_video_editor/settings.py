@@ -5,12 +5,11 @@ from pathlib import Path
 from typing import Any
 
 
+# gemini-2.5-* returns 404 "no longer available to new users" for fresh API
+# keys (verified 2026-12-06); Google's error recommends 3.5-flash-lite.
 DEFAULT_MODELS = (
-    "gemini-3.6-flash",
     "gemini-3.5-flash-lite",
-    "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",
-    "gemini-2.5-pro",
+    "gemini-3.6-flash",
 )
 FLASH_MODELS = tuple(model for model in DEFAULT_MODELS if "flash" in model)
 
