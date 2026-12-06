@@ -1,5 +1,7 @@
 # VideoAI
 
+> Bản fork từ [CalmNguyen/video-ai-tools](https://github.com/CalmNguyen/video-ai-tools), do TaoF duy trì và phát triển tiếp. Toàn bộ ghi công tác giả gốc được giữ nguyên.
+
 Bộ tool desktop dùng Gemini để cắt Short, dựng video, làm phụ đề, lồng tiếng, dịch SRT và upload
 hàng loạt lên YouTube / X / TikTok. Miễn phí, mã nguồn mở.
 
