@@ -8,6 +8,7 @@ Keys live in api_keys.json next to the tools (gitignored).
 from __future__ import annotations
 
 import json
+import os
 import threading
 from dataclasses import dataclass
 from pathlib import Path
@@ -33,14 +34,22 @@ class ApiKey:
         return f"{self.note or 'Không ghi chú'} (…{tail})"
 
 
+def _env_keys() -> list[ApiKey]:
+    """Gemini keys from GEMINI_API_KEYS (comma-separated). Env keys are used
+    first and never written to disk (TaoF fork)."""
+    raw = os.environ.get("GEMINI_API_KEYS", "")
+    return [ApiKey("gemini", "Env", part.strip()) for part in raw.split(",") if part.strip()]
+
+
 def load_keys() -> list[ApiKey]:
+    env = _env_keys()
     with _lock:
         try:
             raw = json.loads(STORE_PATH.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            return []
+            return list(env)
     items = raw.get("keys", []) if isinstance(raw, dict) else []
-    keys = []
+    keys = list(env)
     for item in items:
         if isinstance(item, dict) and str(item.get("key", "")).strip():
             keys.append(
@@ -51,18 +60,30 @@ def load_keys() -> list[ApiKey]:
                     bool(item.get("fallback", True)),
                 )
             )
-    return keys
+    seen: set[tuple[str, str]] = set()
+    unique = []
+    for key in keys:
+        marker = (key.provider, key.key)
+        if marker not in seen:
+            seen.add(marker)
+            unique.append(key)
+    return unique
 
 
 def save_keys(keys: list[ApiKey]) -> None:
     payload = {
         "keys": [
-            {"provider": k.provider, "note": k.note, "key": k.key, "fallback": k.fallback} for k in keys
+            {"provider": k.provider, "note": k.note, "key": k.key, "fallback": k.fallback}
+            for k in keys if k.note != "Env"
         ]
     }
     with _lock:
         temp = STORE_PATH.with_name(STORE_PATH.name + ".tmp")
         temp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        try:
+            os.chmod(temp, 0o600)
+        except OSError:
+            pass
         temp.replace(STORE_PATH)
 
 
@@ -75,7 +96,9 @@ def ensure_key(provider: str, key: str, note: str) -> None:
     key = key.strip()
     if not key:
         return
-    keys = load_keys()
+    if any(k.provider == provider and k.key == key for k in _env_keys()):
+        return
+    keys = [k for k in load_keys() if k.note != "Env"]
     if any(k.provider == provider and k.key == key for k in keys):
         return
     keys.append(ApiKey(provider, note, key))
