@@ -17,6 +17,7 @@ from tkinter import messagebox, ttk
 from gemini_full_video_editor import i18n
 from gemini_full_video_editor.paths import APP_DIR, FROZEN, TOOL_FLAG, tool_command
 from gemini_full_video_editor.ui_fit import scroll_body
+from gemini_full_video_editor import ui_theme
 
 
 ROOT = Path(__file__).resolve().parent
@@ -99,6 +100,25 @@ TOOLS = (
     ),
 )
 
+# One glyph per tool, shown on its launcher card (keyed by script stem).
+TOOL_ICONS = {
+    "gemini_video_library": "▦",
+    "gemini_video_short_cutter": "✂",
+    "gemini_ai_full_video_editor": "▶",
+    "gemini_ttsforfree_video_tool": "✦",
+    "gemini_srt_fixer": "Aa",
+    "gemini_srt_translation": "文A",
+    "gemini_video_meta": "☰",
+    "gemini_youtube_analysis": "↗",
+    "gemini_long_video": "≣",
+    "gemini_long_to_short": "↧",
+    "gemini_srt_voiceover": "♪",
+    "silence_trimmer": "∿",
+    "quick_render": "⚡",
+    "facebook_post": "f",
+    "main": "⇩",
+}
+
 
 class LauncherApp:
     def __init__(self, root: tk.Tk):
@@ -114,38 +134,127 @@ class LauncherApp:
         """(Re)build the window, so switching language applies right away."""
         if self.main is not None:
             self.main.destroy()
-        self.root.title("VideoAI Tools")
-        root = self.root
-        main = self.main = ttk.Frame(self.body, padding=16)
+        self.root.title("VideoAI — TaoF")
+        self.root.geometry("1020x780")
+        self.root.minsize(780, 560)
+        main = self.main = ttk.Frame(self.body, padding=(22, 18))
         main.pack(fill="both", expand=True)
+
         header = ttk.Frame(main)
         header.pack(fill="x")
-        ttk.Label(header, text="VideoAI", font=("Segoe UI", 16, "bold")).pack(side="left")
+        logo = tk.Canvas(header, width=56, height=56, highlightthickness=0,
+                         background=ui_theme.BG)
+        logo.pack(side="left")
+        logo.create_rectangle(2, 2, 54, 54, fill=ui_theme.CARD, outline=ui_theme.BORDER)
+        # Equalizer bars, mint to violet, like a music visualizer.
+        for index, (height, color) in enumerate(
+            [(16, ui_theme.ACCENT), (30, "#3ddc97"), (40, "#5eead4"),
+             (26, "#a78bfa"), (18, ui_theme.VIOLET)]
+        ):
+            x = 11 + index * 8
+            logo.create_rectangle(x, 46 - height, x + 5, 46, fill=color, outline="")
+        titles = ttk.Frame(header)
+        titles.pack(side="left", padx=(14, 0))
+        title_row = ttk.Frame(titles)
+        title_row.pack(anchor="w")
+        ttk.Label(title_row, text="VideoAI", style="Title.TLabel").pack(side="left")
+        ttk.Label(title_row, text=" TaoF", style="Accent.TLabel").pack(side="left")
+        ttk.Label(titles, text="Cắt Short · phụ đề · lồng tiếng · đăng hàng loạt",
+                  style="Muted.TLabel").pack(anchor="w")
+
         language = ttk.Combobox(
-            header, textvariable=self.language_var, values=list(i18n.LANGUAGES.values()), state="readonly", width=12
+            header, textvariable=self.language_var, values=list(i18n.LANGUAGES.values()),
+            state="readonly", width=12,
         )
+        toggle = ttk.Button(
+            header,
+            text="☀ Sáng" if ui_theme.current_mode() == "dark" else "☾ Tối",
+            command=self._toggle_theme,
+        )
+        toggle.pack(side="right", padx=(10, 0))
         language.pack(side="right")
         language.bind("<<ComboboxSelected>>", lambda _e: self._change_language())
-        ttk.Label(header, text="Ngôn ngữ / Language").pack(side="right", padx=(0, 6))
-        ttk.Label(
-            main, text="Mỗi tool mở trong một cửa sổ riêng; có thể mở nhiều tool cùng lúc."
-        ).pack(anchor="w", pady=(0, 12))
+        ttk.Label(header, text="Ngôn ngữ / Language", style="Muted.TLabel").pack(
+            side="right", padx=(0, 8))
 
-        for title, description, script in TOOLS:
-            card = ttk.Frame(main, padding=(0, 6))
-            card.pack(fill="x")
-            ttk.Button(
-                card,
-                text=title,
-                width=36,
-                command=lambda path=script, name=title: self._launch(path, name),
-            ).pack(side="left")
-            ttk.Label(card, text=description, wraplength=380, justify="left").pack(
-                side="left", padx=(12, 0)
-            )
+        search_row = ttk.Frame(main)
+        search_row.pack(fill="x", pady=(18, 6))
+        ttk.Label(search_row, text="⌕", font=(ui_theme.FONT, 14),
+                  foreground=ui_theme.ACCENT).pack(side="left", padx=(2, 8))
+        self.search_var = tk.StringVar()
+        search = ttk.Entry(search_row, textvariable=self.search_var)
+        search.pack(side="left", fill="x", expand=True)
+        search.bind("<KeyRelease>", lambda _e: self._render_cards())
+        ttk.Label(main, text="Mỗi tool mở trong một cửa sổ riêng; có thể mở nhiều tool cùng lúc.",
+                  style="Muted.TLabel").pack(anchor="w", pady=(0, 10))
 
-        ttk.Separator(main).pack(fill="x", pady=(12, 8))
-        ttk.Label(main, textvariable=self.status_var).pack(anchor="w")
+        self.cards = ttk.Frame(main)
+        self.cards.pack(fill="both", expand=True)
+        self.cards.columnconfigure(0, weight=1, uniform="cards")
+        self.cards.columnconfigure(1, weight=1, uniform="cards")
+        self._render_cards()
+
+        ttk.Separator(main).pack(fill="x", pady=(14, 8))
+        ttk.Label(main, textvariable=self.status_var, style="Muted.TLabel").pack(anchor="w")
+
+    def _render_cards(self) -> None:
+        for child in self.cards.winfo_children():
+            child.destroy()
+        query = self.search_var.get().strip().lower()
+        shown = [
+            tool for tool in TOOLS
+            if not query or query in tool[0].lower() or query in tool[1].lower()
+        ]
+        if not shown:
+            ttk.Label(self.cards, text="Không có tool nào khớp.",
+                      style="Muted.TLabel").grid(row=0, column=0, sticky="w", pady=12)
+            return
+        for index, (title, description, script) in enumerate(shown):
+            row, column = divmod(index, 2)
+            card = tk.Frame(self.cards, background=ui_theme.CARD, cursor="hand2",
+                            highlightbackground=ui_theme.BORDER, highlightthickness=1)
+            card.grid(row=row, column=column, sticky="nsew", padx=6, pady=6)
+            inner = tk.Frame(card, background=ui_theme.CARD)
+            inner.pack(fill="both", expand=True, padx=16, pady=14)
+            icon = tk.Label(inner, text=TOOL_ICONS.get(script.stem, "▶"),
+                            background=ui_theme.CARD, foreground=ui_theme.ACCENT,
+                            font=(ui_theme.FONT, 17, "bold"))
+            icon.pack(side="left", anchor="n", padx=(0, 14))
+            texts = tk.Frame(inner, background=ui_theme.CARD)
+            texts.pack(side="left", fill="both", expand=True)
+            heading = tk.Label(texts, text=title, background=ui_theme.CARD,
+                               foreground=ui_theme.TEXT, font=(ui_theme.FONT, 11, "bold"),
+                               anchor="w", justify="left", wraplength=340)
+            heading.pack(anchor="w", fill="x")
+            body = tk.Label(texts, text=description, background=ui_theme.CARD,
+                            foreground=ui_theme.MUTED, font=(ui_theme.FONT, 9),
+                            anchor="w", justify="left", wraplength=340)
+            body.pack(anchor="w", fill="x", pady=(4, 0))
+            widgets = (card, inner, icon, texts, heading, body)
+            for widget in widgets:
+                widget.bind("<Button-1>",
+                            lambda _e, path=script, name=title: self._launch(path, name))
+                widget.bind("<Enter>", lambda _e, ws=widgets: self._hover(ws, True))
+                widget.bind("<Leave>", lambda _e, ws=widgets: self._hover(ws, False))
+
+    @staticmethod
+    def _hover(widgets: tuple, entering: bool) -> None:
+        color = ui_theme.CARD_HOVER if entering else ui_theme.CARD
+        for widget in widgets:
+            try:
+                widget.configure(background=color)
+            except tk.TclError:
+                pass
+        try:
+            widgets[0].configure(
+                highlightbackground=ui_theme.ACCENT if entering else ui_theme.BORDER)
+        except tk.TclError:
+            pass
+
+    def _toggle_theme(self) -> None:
+        ui_theme.set_mode("light" if ui_theme.current_mode() == "dark" else "dark")
+        ui_theme.apply_theme(self.root)
+        self._build()
 
     def _change_language(self) -> None:
         label = self.language_var.get()

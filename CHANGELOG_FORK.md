@@ -12,3 +12,6 @@
   báo cue chồng nhau, đọc quá nhanh, dòng quá dài, cue quá ngắn/dài.
 - Thêm SECURITY.md ghi rõ rủi ro lưu key/token dạng thường.
 - Ghi công tác giả gốc giữ nguyên; repo gốc không có LICENSE.
+- Giao diện mới kiểu MusicBar: nền tối/sáng chuyển đổi được (nút ☀/☾ ở launcher,
+  lựa chọn được nhớ, áp dụng cho mọi tool), thẻ tool dạng lưới có icon + tìm kiếm,
+  logo equalizer mint-tím, nút/tab/bảng theo cùng một hệ màu.
