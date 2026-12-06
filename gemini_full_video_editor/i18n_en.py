@@ -7,6 +7,10 @@ To translate a new string, add it here.
 
 EN: dict[str, str] = {
     # ---------- launcher ----------
+    "Cắt Short · phụ đề · lồng tiếng · đăng hàng loạt": "Shorts · subtitles · voice-over · batch publishing",
+    "Không có tool nào khớp.": "No tool matches.",
+    "☀ Sáng": "☀ Light",
+    "☾ Tối": "☾ Dark",
     "Đã mở: {}": "Opened: {}",
     "Thiếu file:\n{}": "Missing file:\n{}",
     "Cắt Short từ video dài": "Cut Shorts from a long video",

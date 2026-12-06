@@ -2,11 +2,13 @@
 
 from . import i18n as _i18n
 from . import ui_fit as _ui_fit
+from . import ui_theme as _ui_theme
 
 # Every tool imports this package, so the Vietnamese/English UI switch and the
-# small-screen window sizing are set up once here.
+# small-screen window sizing and the dark theme are set up once here.
 _i18n.install()
 _ui_fit.install()
+_ui_theme.install()
 
 from .models import (
     Asset,
