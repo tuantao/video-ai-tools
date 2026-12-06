@@ -1,12 +1,14 @@
 # VideoAI tools (python main.py). FFmpeg must also be installed and on PATH.
-google-genai
-google-api-python-client
-google-auth-oauthlib
-google-auth-httplib2
-requests
-cryptography
-Pillow
-tzdata
+# Version ranges pinned in the TaoF fork so a future library release cannot
+# silently break the tools; bump deliberately after testing.
+google-genai>=1.0,<2.0
+google-api-python-client>=2.0,<3.0
+google-auth-oauthlib>=1.0,<2.0
+google-auth-httplib2>=0.2,<1.0
+requests>=2.32,<3.0
+cryptography>=42,<46
+Pillow>=10,<12
+tzdata>=2024.1
 # Optional: "Tải video" tool only
 # PySide6
 # yt-dlp
