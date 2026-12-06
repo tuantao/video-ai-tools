@@ -15,3 +15,6 @@
 - Giao diện mới kiểu MusicBar: nền tối/sáng chuyển đổi được (nút ☀/☾ ở launcher,
   lựa chọn được nhớ, áp dụng cho mọi tool), thẻ tool dạng lưới có icon + tìm kiếm,
   logo equalizer mint-tím, nút/tab/bảng theo cùng một hệ màu.
+- Xoá `copy.py` (bản cũ trùng tool TTS): tên file che khuất module `copy` chuẩn
+  của Python, làm `py -m venv` chạy trong thư mục repo vỡ vòng import trên
+  Python 3.14. Đây là lỗi thật gặp khi cài trên máy Windows.
