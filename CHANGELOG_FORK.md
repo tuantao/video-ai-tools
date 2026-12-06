@@ -18,3 +18,6 @@
 - Xoá `copy.py` (bản cũ trùng tool TTS): tên file che khuất module `copy` chuẩn
   của Python, làm `py -m venv` chạy trong thư mục repo vỡ vòng import trên
   Python 3.14. Đây là lỗi thật gặp khi cài trên máy Windows.
+- Bỏ model gemini-2.5-* khỏi danh sách mặc định: key mới bị Google trả 404
+  "no longer available to new users"; mặc định chuyển sang gemini-3.5-flash-lite
+  đúng model Google khuyến nghị trong thông báo lỗi.
